@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slay the Spire 2 — Quiz</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-deep:    #0d0b14;
+    --bg-card:    #1a1626;
+    --bg-panel:   #221d33;
+    --border:     #3d3060;
+    --gold:       #c9a227;
+    --gold-light: #f0cc5a;
+    --purple:     #7c5cbf;
+    --purple-dim: #4a3880;
+    --red:        #b03030;
+    --red-bright: #e04444;
+    --green:      #2e7d32;
+    --green-bright:#4caf50;
+    --text:       #e8e0f0;
+    --text-dim:   #9080b0;
+    --hint-bg:    #1e1530;
+  }
+
+  body {
+    background: var(--bg-deep);
+    color: var(--text);
+    font-family: 'Crimson Text', Georgia, serif;
+    font-size: 18px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-image:
+      radial-gradient(ellipse at 20% 20%, rgba(124,92,191,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(176,48,48,0.06) 0%, transparent 50%);
+  }
+
+  .screen { display: none; width: 100%; max-width: 700px; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; }
+
+  /* ── Title Screen ── */
+  .title-skull {
+    font-size: 72px;
+    line-height: 1;
+    margin-bottom: 10px;
+    filter: drop-shadow(0 0 18px rgba(201,162,39,0.5));
+    animation: pulse-glow 3s ease-in-out infinite;
+  }
+  @keyframes pulse-glow {
+    0%,100% { filter: drop-shadow(0 0 12px rgba(201,162,39,0.4)); }
+    50%      { filter: drop-shadow(0 0 28px rgba(201,162,39,0.8)); }
+  }
+
+  h1 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(22px, 5vw, 36px);
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 0 20px rgba(201,162,39,0.5);
+    text-align: center;
+    letter-spacing: 2px;
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+  .subtitle {
+    font-family: 'Crimson Text', serif;
+    font-style: italic;
+    color: var(--text-dim);
+    font-size: 17px;
+    margin-bottom: 30px;
+    text-align: center;
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 28px 32px;
+    width: 100%;
+    box-shadow: 0 4px 32px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+
+  .btn {
+    font-family: 'Cinzel', serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 12px 28px;
+    border: 2px solid;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-transform: uppercase;
+  }
+  .btn:active { transform: scale(0.97); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #7c5cbf, #4a3880);
+    border-color: var(--purple);
+    color: #fff;
+    width: 100%;
+    font-size: 17px;
+    padding: 15px;
+    box-shadow: 0 0 20px rgba(124,92,191,0.3);
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, #9b78e0, #6050a8);
+    box-shadow: 0 0 28px rgba(124,92,191,0.5);
+  }
+
+  .btn-restart {
+    background: linear-gradient(135deg, #8b2020, #5a1010);
+    border-color: var(--red);
+    color: #fff;
+    padding: 13px 36px;
+    font-size: 16px;
+    box-shadow: 0 0 16px rgba(176,48,48,0.3);
+  }
+  .btn-restart:hover {
+    background: linear-gradient(135deg, #b03030, #7a2020);
+    box-shadow: 0 0 24px rgba(176,48,48,0.5);
+  }
+
+  /* ── HUD ── */
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 16px;
+    font-family: 'Cinzel', serif;
+    font-size: 14px;
+  }
+  .hud-score {
+    color: var(--gold);
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .hud-progress {
+    color: var(--text-dim);
+  }
+  .progress-bar-wrap {
+    width: 100%;
+    height: 4px;
+    background: var(--bg-panel);
+    border-radius: 2px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--purple), var(--gold));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  /* ── Question Card ── */
+  .q-number {
+    font-family: 'Cinzel', serif;
+    font-size: 12px;
+    color: var(--purple);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .q-text {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--text);
+    margin-bottom: 22px;
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .option-btn {
+    font-family: 'Crimson Text', serif;
+    font-size: 17px;
+    text-align: left;
+    padding: 13px 18px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .option-btn:hover:not(:disabled) {
+    background: #2e2645;
+    border-color: var(--purple);
+    color: #fff;
+  }
+  .option-letter {
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--purple);
+    min-width: 22px;
+  }
+  .option-btn.correct {
+    background: rgba(46,125,50,0.25);
+    border-color: var(--green-bright);
+    color: var(--green-bright);
+    cursor: default;
+  }
+  .option-btn.correct .option-letter { color: var(--green-bright); }
+  .option-btn.wrong {
+    background: rgba(176,48,48,0.2);
+    border-color: var(--red-bright);
+    color: var(--red-bright);
+    cursor: default;
+  }
+  .option-btn.wrong .option-letter { color: var(--red-bright); }
+  .option-btn.revealed {
+    background: rgba(74,56,128,0.2);
+    border-color: var(--purple-dim);
+    color: var(--text-dim);
+    cursor: default;
+  }
+  .option-btn:disabled:not(.correct):not(.wrong):not(.revealed) {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  /* ── Hint ── */
+  .hint-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .btn-hint {
+    font-family: 'Cinzel', serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 7px 16px;
+    background: transparent;
+    border: 1px solid var(--gold);
+    border-radius: 5px;
+    color: var(--gold);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-hint:hover:not(:disabled) {
+    background: rgba(201,162,39,0.12);
+  }
+  .btn-hint:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .hint-cost { font-size: 13px; color: var(--text-dim); }
+  .hint-box {
+    background: var(--hint-bg);
+    border: 1px solid var(--gold);
+    border-radius: 6px;
+    padding: 10px 16px;
+    margin-top: 8px;
+    font-style: italic;
+    color: var(--gold-light);
+    font-size: 16px;
+    display: none;
+  }
+  .hint-box.visible { display: block; }
+
+  /* ── Feedback toast ── */
+  .feedback {
+    font-family: 'Cinzel', serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-align: center;
+    padding: 10px;
+    border-radius: 6px;
+    margin-top: 12px;
+    opacity: 0;
+    transition: opacity 0.2s;
+    min-height: 38px;
+  }
+  .feedback.show { opacity: 1; }
+  .feedback.correct-fb { color: var(--green-bright); }
+  .feedback.wrong-fb   { color: var(--red-bright); }
+
+  .btn-next {
+    font-family: 'Cinzel', serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 11px 30px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-top: 6px;
+    display: none;
+    align-self: flex-end;
+  }
+  .btn-next:hover {
+    border-color: var(--purple);
+    color: var(--text);
+  }
+  .btn-next.visible { display: block; }
+
+  /* ── Results ── */
+  .result-icon { font-size: 64px; margin-bottom: 12px; }
+  .rating-label {
+    font-family: 'Cinzel', serif;
+    font-size: 26px;
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 0 16px rgba(201,162,39,0.5);
+    text-align: center;
+    margin-bottom: 6px;
+  }
+  .result-score {
+    font-family: 'Cinzel', serif;
+    font-size: 18px;
+    color: var(--text-dim);
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .result-score span { color: var(--gold); font-weight: 700; }
+  .result-flavor {
+    font-style: italic;
+    color: var(--text-dim);
+    text-align: center;
+    margin-bottom: 28px;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .result-breakdown {
+    width: 100%;
+    font-size: 15px;
+    border-collapse: collapse;
+    margin-bottom: 28px;
+  }
+  .result-breakdown th {
+    font-family: 'Cinzel', serif;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  .result-breakdown td {
+    padding: 7px 10px;
+    border-bottom: 1px solid rgba(61,48,96,0.4);
+    color: var(--text);
+  }
+  .result-breakdown td.icon { text-align: center; font-size: 16px; }
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 20px 0;
+  }
+
+  .rules-list {
+    list-style: none;
+    color: var(--text-dim);
+    font-size: 16px;
+    line-height: 1.8;
+    margin-bottom: 24px;
+  }
+  .rules-list li::before { content: "⚔ "; color: var(--purple); }
+
+  /* ── Timer ── */
+  .timer-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .timer-display {
+    font-family: 'Cinzel', serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-dim);
+    min-width: 36px;
+    transition: color 0.3s;
+  }
+  .timer-display.warning { color: var(--gold); }
+  .timer-display.danger  { color: var(--red-bright); animation: blink 0.5s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0.4; } }
+  .timer-ring {
+    width: 34px;
+    height: 34px;
+    transform: rotate(-90deg);
+    flex-shrink: 0;
+  }
+  .timer-ring-bg { fill: none; stroke: var(--bg-panel); stroke-width: 3; }
+  .timer-ring-fill {
+    fill: none;
+    stroke: var(--purple);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 88;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1s linear, stroke 0.3s;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ TITLE SCREEN ══════════════ -->
+<div id="screen-title" class="screen active">
+  <div class="title-skull">💀</div>
+  <h1>Slay the Spire 2</h1>
+  <p class="subtitle">How well do you know the Spire's secrets?</p>
+  <div class="card">
+    <ul class="rules-list">
+      <li>10 questions, 4 choices each</li>
+      <li>+1 point per correct answer</li>
+      <li>Hint button reveals a clue — costs 1 point</li>
+      <li>20 seconds per question — or time's up!</li>
+      <li>Your rating awaits at the end</li>
+    </ul>
+    <button class="btn btn-primary" onclick="startQuiz()">ENTER THE SPIRE</button>
+  </div>
+</div>
+
+<!-- ══════════════ QUESTION SCREEN ══════════════ -->
+<div id="screen-question" class="screen">
+  <div class="hud">
+    <span class="hud-score" id="score-display">Score: 0</span>
+    <div class="timer-wrap">
+      <span class="timer-display" id="timer-display">20</span>
+      <svg class="timer-ring" viewBox="0 0 34 34">
+        <circle class="timer-ring-bg" cx="17" cy="17" r="14"/>
+        <circle class="timer-ring-fill" id="timer-ring-fill" cx="17" cy="17" r="14"/>
+      </svg>
+    </div>
+    <span class="hud-progress" id="q-progress">Question 1 / 10</span>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+  </div>
+  <div class="card">
+    <div class="q-number" id="q-number">QUESTION 1</div>
+    <div class="q-text" id="q-text"></div>
+    <div class="options" id="options-container"></div>
+    <div class="hint-row">
+      <button class="btn-hint" id="btn-hint" onclick="useHint()">💡 HINT</button>
+      <span class="hint-cost" id="hint-cost-label">(-1 point)</span>
+    </div>
+    <div class="hint-box" id="hint-box"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()">NEXT →</button>
+  </div>
+</div>
+
+<!-- ══════════════ RESULTS SCREEN ══════════════ -->
+<div id="screen-results" class="screen">
+  <div class="card" style="text-align:center">
+    <div class="result-icon" id="result-icon"></div>
+    <div class="rating-label" id="rating-label"></div>
+    <div class="result-score" id="result-score"></div>
+    <div class="result-flavor" id="result-flavor"></div>
+    <div class="divider"></div>
+    <table class="result-breakdown" id="result-breakdown">
+      <thead><tr><th>#</th><th>Question</th><th>Result</th></tr></thead>
+      <tbody id="breakdown-body"></tbody>
+    </table>
+    <button class="btn btn-restart" onclick="restartQuiz()">↺ &nbsp;RESTART</button>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    q: "Who developed Slay the Spire 2?",
+    options: ["Supergiant Games", "Mega Crit Games", "Defiant Development", "Klei Entertainment"],
+    answer: 1,
+    hint: "They also made the original Slay the Spire — a two-person indie studio."
+  },
+  {
+    q: "What year did Slay the Spire 2 enter Steam Early Access?",
+    options: ["2023", "2024", "2025", "2026"],
+    answer: 2,
+    hint: "It arrived roughly five years after the original left Early Access in 2019."
+  },
+  {
+    q: "Which character is available at the start of Slay the Spire 2's Early Access?",
+    options: ["The Ironclad", "The Silent", "The Wanderer", "The Defect"],
+    answer: 2,
+    hint: "This character's name evokes someone who travels without a fixed destination."
+  },
+  {
+    q: "What major engine change did Mega Crit make for Slay the Spire 2 compared to the original?",
+    options: [
+      "From Unity to Unreal Engine",
+      "From LibGDX (Java) to Godot",
+      "From GameMaker to Unity",
+      "From LibGDX (Java) to Unity"
+    ],
+    answer: 3,
+    hint: "The original ran on a Java-based framework; the sequel moved to one of the most popular commercial engines."
+  },
+  {
+    q: "In Slay the Spire 2, what is the new card mechanic that lets a card copy itself into your hand each turn?",
+    options: ["Innate", "Echo", "Retain", "Surge"],
+    answer: 1,
+    hint: "Think of a sound bouncing back at you in a cave."
+  },
+  {
+    q: "Which of the following best describes the Wanderer's core playstyle in STS2?",
+    options: [
+      "Pure armor stacking and block synergies",
+      "Poison and shiv generation",
+      "Balancing light and shadow energy sources",
+      "Orb-slotting and focus management"
+    ],
+    answer: 2,
+    hint: "The Wanderer draws on two opposing forces that must be kept in balance."
+  },
+  {
+    q: "What is the name of the new resource/currency introduced in Slay the Spire 2 alongside gold?",
+    options: ["Essence", "Shards", "Ember", "Fragments"],
+    answer: 0,
+    hint: "A word often used in RPGs for a magical life-force or energy."
+  },
+  {
+    q: "In Slay the Spire 2, what happens to your deck at the start of each combat (new to STS2)?",
+    options: [
+      "Cards are randomly exiled until combat ends",
+      "You choose 3 cards to banish before drawing",
+      "Your deck is split into two smaller decks",
+      "All cards cost 0 energy on the first turn"
+    ],
+    answer: 2,
+    hint: "A structural change that forces you to manage two separate piles instead of one."
+  },
+  {
+    q: "Which original Slay the Spire character was nicknamed 'The Defect'?",
+    options: [
+      "The robot that uses orbs and focus",
+      "The warrior with Strength scaling",
+      "The rogue with poison and shivs",
+      "The monk with stances"
+    ],
+    answer: 0,
+    hint: "This character glows with lightning, frost, and plasma from channeled orbs."
+  },
+  {
+    q: "In Slay the Spire (both games), what does the keyword 'Ethereal' mean on a card?",
+    options: [
+      "The card costs 0 energy to play",
+      "The card is exhausted if still in hand at end of turn",
+      "The card can be played twice",
+      "The card vanishes from your deck after combat"
+    ],
+    answer: 1,
+    hint: "Beware of holding onto these cards — they don't survive until your next turn."
+  }
+];
+
+const RATINGS = [
+  { min: 9,  icon: "👑", label: "Ascension Master",   flavor: "You have conquered the Spire in all its forms. The Heart trembles at your name." },
+  { min: 7,  icon: "⚔️",  label: "Veteran Climber",   flavor: "A seasoned explorer. The monsters of Act 3 know to fear you." },
+  { min: 5,  icon: "🗡️",  label: "Spire Initiate",    flavor: "You've made it past the first campfire. Keep climbing — death is a great teacher." },
+  { min: 3,  icon: "🪦",  label: "Floor 1 Fodder",    flavor: "The Jaw Worm has seen better opponents. Much better." },
+  { min: 0,  icon: "💀",  label: "Slain by Act 1",    flavor: "Even the Slimes are embarrassed for you. Perhaps the tutorial awaits." }
+];
+
+let currentQ = 0;
+let score = 0;
+let hintUsed = false;
+let answered = false;
+let results = []; // { correct: bool, hintUsed: bool }
+
+const TIMER_SECONDS = 20;
+const CIRCUMFERENCE = 2 * Math.PI * 14; // r=14 → ~88
+let timerInterval = null;
+let timeLeft = TIMER_SECONDS;
+
+function clearTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+function startTimer() {
+  clearTimer();
+  timeLeft = TIMER_SECONDS;
+  updateTimerUI(timeLeft);
+
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerUI(timeLeft);
+    if (timeLeft <= 0) {
+      clearTimer();
+      timeExpired();
+    }
+  }, 1000);
+}
+
+function updateTimerUI(t) {
+  const display = document.getElementById('timer-display');
+  const ring = document.getElementById('timer-ring-fill');
+  display.textContent = t;
+  // dashoffset: 0 = full circle, CIRCUMFERENCE = empty
+  ring.style.strokeDashoffset = CIRCUMFERENCE * (1 - t / TIMER_SECONDS);
+
+  display.className = 'timer-display';
+  ring.style.stroke = 'var(--purple)';
+  if (t <= 5) {
+    display.classList.add('danger');
+    ring.style.stroke = 'var(--red-bright)';
+  } else if (t <= 10) {
+    display.classList.add('warning');
+    ring.style.stroke = 'var(--gold)';
+  }
+}
+
+function timeExpired() {
+  if (answered) return;
+  answered = true;
+
+  const q = QUESTIONS[currentQ];
+  const buttons = document.querySelectorAll('.option-btn');
+  buttons.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.answer) btn.classList.add('correct');
+    else btn.classList.add('revealed');
+  });
+  document.getElementById('btn-hint').disabled = true;
+
+  const fb = document.getElementById('feedback');
+  fb.textContent = `⏱ Time's up! The answer was: ${q.options[q.answer]}`;
+  fb.className = 'feedback wrong-fb show';
+
+  results.push({ correct: false, hintUsed });
+
+  const nextBtn = document.getElementById('btn-next');
+  nextBtn.textContent = currentQ < QUESTIONS.length - 1 ? 'NEXT →' : 'SEE RESULTS →';
+  nextBtn.classList.add('visible');
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startQuiz() {
+  currentQ = 0;
+  score = 0;
+  hintUsed = false;
+  answered = false;
+  results = [];
+  showScreen('screen-question');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[currentQ];
+  hintUsed = false;
+  answered = false;
+
+  document.getElementById('q-number').textContent = `QUESTION ${currentQ + 1}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('q-progress').textContent = `Question ${currentQ + 1} / ${QUESTIONS.length}`;
+  document.getElementById('score-display').textContent = `Score: ${score}`;
+  document.getElementById('progress-bar').style.width = `${(currentQ / QUESTIONS.length) * 100}%`;
+
+  const hint = document.getElementById('hint-box');
+  hint.textContent = '';
+  hint.classList.remove('visible');
+
+  const hintBtn = document.getElementById('btn-hint');
+  hintBtn.disabled = false;
+  document.getElementById('hint-cost-label').style.display = '';
+
+  const fb = document.getElementById('feedback');
+  fb.textContent = '';
+  fb.className = 'feedback';
+
+  const nextBtn = document.getElementById('btn-next');
+  nextBtn.classList.remove('visible');
+
+  const container = document.getElementById('options-container');
+  container.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-letter">${letters[i]}</span>${opt}`;
+    btn.onclick = () => selectAnswer(i);
+    container.appendChild(btn);
+  });
+
+  startTimer();
+}
+
+function selectAnswer(index) {
+  if (answered) return;
+  answered = true;
+  clearTimer();
+
+  const q = QUESTIONS[currentQ];
+  const buttons = document.querySelectorAll('.option-btn');
+  const isCorrect = index === q.answer;
+
+  buttons.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.answer) btn.classList.add('correct');
+    else if (i === index && !isCorrect) btn.classList.add('wrong');
+    else btn.classList.add('revealed');
+  });
+
+  document.getElementById('btn-hint').disabled = true;
+
+  const fb = document.getElementById('feedback');
+  if (isCorrect) {
+    score++;
+    fb.textContent = '✓ Correct!';
+    fb.className = 'feedback correct-fb show';
+  } else {
+    fb.textContent = `✗ Wrong — the answer was: ${q.options[q.answer]}`;
+    fb.className = 'feedback wrong-fb show';
+  }
+
+  document.getElementById('score-display').textContent = `Score: ${score}`;
+  results.push({ correct: isCorrect, hintUsed });
+
+  const nextBtn = document.getElementById('btn-next');
+  nextBtn.textContent = currentQ < QUESTIONS.length - 1 ? 'NEXT →' : 'SEE RESULTS →';
+  nextBtn.classList.add('visible');
+}
+
+function useHint() {
+  if (hintUsed || answered) return;
+  hintUsed = true;
+
+  score = Math.max(0, score - 1);
+  document.getElementById('score-display').textContent = `Score: ${score}`;
+
+  const hint = document.getElementById('hint-box');
+  hint.textContent = `💡 ${QUESTIONS[currentQ].hint}`;
+  hint.classList.add('visible');
+
+  const hintBtn = document.getElementById('btn-hint');
+  hintBtn.disabled = true;
+  document.getElementById('hint-cost-label').textContent = '(used)';
+}
+
+function nextQuestion() {
+  clearTimer();
+  currentQ++;
+  if (currentQ >= QUESTIONS.length) {
+    showResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResults() {
+  clearTimer();
+  showScreen('screen-results');
+
+  const rating = RATINGS.find(r => score >= r.min) || RATINGS[RATINGS.length - 1];
+  document.getElementById('result-icon').textContent = rating.icon;
+  document.getElementById('rating-label').textContent = rating.label;
+  document.getElementById('result-score').innerHTML =
+    `Final Score: <span>${score} / ${QUESTIONS.length}</span>`;
+  document.getElementById('result-flavor').textContent = rating.flavor;
+
+  const tbody = document.getElementById('breakdown-body');
+  tbody.innerHTML = '';
+  results.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    const shortQ = QUESTIONS[i].q.length > 48
+      ? QUESTIONS[i].q.slice(0, 48) + '…'
+      : QUESTIONS[i].q;
+    tr.innerHTML = `
+      <td style="color:var(--text-dim);font-family:'Cinzel',serif;font-size:13px">${i+1}</td>
+      <td>${shortQ}${r.hintUsed ? ' <em style="color:var(--gold);font-size:13px">(hint)</em>' : ''}</td>
+      <td class="icon">${r.correct ? '✅' : '❌'}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function restartQuiz() {
+  showScreen('screen-title');
+}
+</script>
+</body>
+</html>
